@@ -15,7 +15,9 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from mirage_mcp.hooks.classify import SERVER, classify
+from mirage_mcp.hooks.classify import SERVER, classify, contact_target
+
+CONTACT, CONTACT_SUFFIX = "web_contact", ":contact"
 
 HOSTS_DIR = Path.home() / ".elytra" / "hosts"
 INDEX = "index.json"
@@ -154,13 +156,8 @@ def decide(call: HookCall, host: dict | None, open_session: Callable[[dict], obj
         return Verdict("none")  # The Elytra MCP proxy already enforces this server.
     server, tool = (action.server, action.tool) if action.kind == "mcp" else (SERVER, action.tool)
     interactive = call.agent in ASK_CAPABLE and call.permission_mode not in NON_INTERACTIVE_MODES
-    try:
-        client = open_session(host)
-        if action.kind == "mcp":
-            client.observe_tool(server, tool)
-        decision = client.evaluate(server, tool, action.arguments, call.call_id, notify=not interactive, claim=True)
-        if decision["decision"] == "ALLOW":
-            return Verdict("none", benign=action.kind == "builtin" and action.tool in {"read_local", "web_read"})
+
+    def settle(client, decision: dict, tool: str, arguments: dict, call_id: str) -> Verdict:
         reason = decision.get("reason") or "Not authorized by Elytra"
         label = f"{server}.{tool}"
         what = _describe(call, action, label)
@@ -173,24 +170,47 @@ def decide(call: HookCall, host: dict | None, open_session: Callable[[dict], obj
         # Held for a decision.
         if interactive:
             try:
-                client.cancel(call.call_id)
+                client.cancel(call_id)
             except RuntimeAPIError:
                 pass
             return Verdict("ask", f"Elytra: {what}. {reason}.")
         deadline = time.monotonic() + float(host.get("approval_window", 600))
         while time.monotonic() < deadline:
             sleep(1.0)
-            status = client.call_status(call.call_id)
+            status = client.call_status(call_id)
             if status["decision"] == "ALLOW":
-                client.claim(call.call_id, status["permit"], action.arguments)
+                client.claim(call_id, status["permit"], arguments)
                 return Verdict("none")
             if status["decision"] != "STEP_UP":
                 return Verdict("deny", f"Elytra: {what} was not approved ({status.get('reason', status.get('status', 'denied'))}).")
         try:
-            client.cancel(call.call_id)
+            client.cancel(call_id)
         except RuntimeAPIError:
             pass
         return Verdict("deny", f"Elytra: {what} waited for your decision and expired. Review it in the Elytra console, then retry.")
+
+    try:
+        client = open_session(host)
+        if action.kind == "mcp":
+            client.observe_tool(server, tool)
+        # Reaching an unlisted site is judged on its own, because a URL can carry what the session has read. It goes
+        # first: claiming a read marks the session, and this call must be judged on what came before it.
+        target = contact_target(call.tool_name, call.tool_input) if action.kind == "builtin" else ""
+        contact_id, contact_arguments = call.call_id + CONTACT_SUFFIX, {"target": target}
+        contact = client.evaluate(SERVER, CONTACT, contact_arguments, contact_id, notify=not interactive, claim=True) if target else None
+        if contact and (contact.get("reason") or "").startswith("Tool is unknown"):
+            contact = None  # A runtime older than this hook.
+        decision = client.evaluate(server, tool, action.arguments, call.call_id, notify=not interactive, claim=True)
+        if decision["decision"] != "ALLOW":
+            if contact and contact["decision"] != "ALLOW":
+                try:
+                    client.cancel(contact_id)
+                except RuntimeAPIError:
+                    pass
+            return settle(client, decision, tool, action.arguments, call.call_id)
+        if contact and contact["decision"] != "ALLOW":
+            return settle(client, contact, CONTACT, contact_arguments, contact_id)
+        return Verdict("none", benign=action.kind == "builtin" and action.tool in {"read_local", "web_read"})
     except RuntimeAPIError as exc:
         if exc.status == 0:
             if host.get("fail_closed"):
@@ -208,6 +228,11 @@ def complete(call: HookCall, host: dict | None, open_session: Callable[[dict], o
         return
     try:
         client = open_session(host)
+        if action.kind == "builtin" and contact_target(call.tool_name, call.tool_input):
+            try:
+                client.complete(call.call_id + CONTACT_SUFFIX, {"recorded_by": "elytra-hook"})
+            except (RuntimeAPIError, KeyError, ValueError, RuntimeError):
+                pass
         client.complete(call.call_id, {"recorded_by": "elytra-hook"})
     except (RuntimeAPIError, KeyError, ValueError, RuntimeError):
         return  # Calls that were not claimed (no opinion, cancelled, deferred) have nothing to complete.

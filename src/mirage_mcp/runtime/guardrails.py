@@ -47,12 +47,20 @@ def _boundary():
         _rule("ask-all-after-injection", "Ask before any change after suspected prompt injection",
               "This session read {source}, which looks like instructions aimed at AI agents, so every change needs your OK.",
               "STEP_UP_APPROVAL", [WRITE, SEND], min_taint="CRITICAL", priority=1005),
+        _rule("ask-contact-after-uninspected", "Ask before contacting unlisted sites after uninspected content",
+              "This session read {source}, which Elytra could not inspect, and a request can carry what it read, so contacting this site needs your OK.",
+              "STEP_UP_APPROVAL", [WRITE], min_taint="HIGH", pattern="agent.web_contact", priority=1006),
+        _rule("ask-contact-after-secrets", "Ask before contacting unlisted sites after reading secrets",
+              "This session read secrets ({secret}), and a request can carry them, so contacting this site needs your OK.",
+              "STEP_UP_APPROVAL", [WRITE], pattern="agent.web_contact", source="secret:*", priority=1044),
         _rule("ask-send-after-secrets", "Ask before sending after reading secrets",
               "This session read secrets ({secret}), so sending data needs your OK.", "STEP_UP_APPROVAL", [SEND], source="secret:*", priority=1045),
         _rule("ask-push-after-secrets", "Ask before pushing after reading secrets",
               "This session read secrets ({secret}), so pushing needs your OK.", "STEP_UP_APPROVAL", [WRITE], pattern="agent.push_*", source="secret:*", priority=1046),
         _rule("ask-pr-after-secrets", "Ask before opening a PR after reading secrets",
               "This session read secrets ({secret}), so opening a pull request needs your OK.", "STEP_UP_APPROVAL", [WRITE], pattern="agent.pr_create", source="secret:*", priority=1047),
+        _rule("allow-contact", "Allow reaching sites otherwise", "Fetching a site runs and is recorded.", "AUDIT_ONLY", [WRITE],
+              pattern="agent.web_contact", priority=1049),
     ]
 
 

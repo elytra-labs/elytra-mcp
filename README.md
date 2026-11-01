@@ -21,7 +21,7 @@ elytra setup               # guided, asks before it changes anything
 ```sh
 elytra open        # review held actions in the local console
 elytra status      # what is protected
-elytra uninstall   # restore every agent configuration exactly
+elytra uninstall   # remove Elytra from every agent configuration
 ```
 
 ## How it works
@@ -65,7 +65,8 @@ Held actions then appear in your dashboard at https://elytra-labs.vercel.app/app
 ## Limits
 
 - Shell classification is a heuristic. A disguised command, or a script the agent writes and runs, may only be recognized as an unrecognized command, which is treated as a change.
-- Self-protection is best-effort. Elytra denies agents reading its credentials or calling its local API, but any process running as you can read your files.
+- Elytra is not a sandbox. It denies agents its credentials and local API on a best-effort basis, but a command it fails to recognize runs as you and can reach what you can, including approving its own held actions. To contain an agent, run it in an OS sandbox or container.
+- After a session reads secrets, flagged content or uninspected content, contacting a site outside the trusted list asks you. Requests made inside a script the agent wrote are not seen.
 - Agent hooks follow each conversation. Wrapped MCP servers cannot tell conversations apart, so what they read counts for every conversation in that agent process.
 - Content inspection is a heuristic. A page with no injection markers can still steer a local edit in Balanced; review diffs before merging, or use Cautious.
 - If the runtime is not running, actions go through with a visible warning, unless you set up with `--fail-closed`.

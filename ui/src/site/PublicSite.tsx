@@ -145,6 +145,8 @@ function Footer() {
         <a href="/security">Security & data</a>
         <a href="/changelog">Changelog</a>
         <a href="/download">Install locally</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
       </nav>
       <nav aria-label="Project">
         <a href={REPO}>
@@ -651,7 +653,7 @@ elytra uninstall # restore every agent configuration`}</Code>
             <dt>Untrusted reads</dt>
             <dd>Pages, issues, pull requests and connector results. Run, are inspected for instructions aimed at AI agents, and mark the session. Official documentation sites count as trusted.</dd>
             <dt>Secrets</dt>
-            <dd>.env files, keys and cloud credentials. Reading them makes later sends, pushes and new pull requests ask. Sending them is blocked.</dd>
+            <dd>.env files, keys and cloud credentials. Reading them makes later sends, pushes, new pull requests and requests to sites outside the trusted list ask. Sending them is blocked.</dd>
             <dt>Changes</dt>
             <dd>Edits, commits, installs and unrecognized commands. Shell startup files, git hooks, CI and files outside the project always ask.</dd>
             <dt>Pushes and sends</dt>
@@ -953,6 +955,121 @@ function Security() {
     </article>
   );
 }
+function Privacy() {
+  return (
+    <article className="doc-content single-doc">
+      <span className="site-eyebrow">PRIVACY</span>
+      <h1>What Elytra collects.</h1>
+      <p className="doc-lead">
+        Elytra is run by Yosef Shammout. The local tool works without an
+        account and sends nothing to us. The rest of this page covers the
+        website and the optional hosted service.
+      </p>
+      <section>
+        <h2>The local tool</h2>
+        <p>
+          The runtime, console and decision records stay on your machine.
+          Elytra has no telemetry. Nothing leaves your machine unless you run
+          elytra link or elytra login.
+        </p>
+      </section>
+      <section>
+        <h2>This website</h2>
+        <p>
+          Page views are measured with Vercel Web Analytics, which is cookieless
+          and is given the page path only, never query strings. We also count a
+          few events per day, such as an install command being copied. Those
+          counts store the event name and the date, with no addresses or
+          identifiers.
+        </p>
+      </section>
+      <section>
+        <h2>Accounts and the hosted service</h2>
+        <p>
+          If you sign in, GitHub or Google gives us your account identity,
+          including your email address. If you link a machine, we store its
+          name and device records, your workspace membership, and redacted
+          summaries of held actions, which can include command text and file
+          paths. Automatic redaction cannot recognize every secret, so review
+          what you connect. Full tool results, MCP credentials and local tokens
+          are not sent.
+        </p>
+        <p>
+          Linked approval summaries are kept for one day, activity for 24
+          hours, and approval, command and audit history for seven days. Expired
+          records are removed by a daily cleanup. Delete your account from
+          dashboard settings to remove its cloud records.
+        </p>
+      </section>
+      <section>
+        <h2>Who processes data</h2>
+        <p>
+          Vercel hosts the site and API. Supabase stores accounts and hosted
+          records. GitHub and Google handle sign-in. Resend delivers invitation
+          emails. Your data is not sold and is not used for advertising.
+        </p>
+      </section>
+      <section>
+        <h2>Questions</h2>
+        <p>
+          Open an issue on the <a href={`${REPO}/issues`}>public tracker</a>{" "}
+          without including personal details, and we will arrange a private
+          channel.
+        </p>
+      </section>
+    </article>
+  );
+}
+
+function Terms() {
+  return (
+    <article className="doc-content single-doc">
+      <span className="site-eyebrow">TERMS</span>
+      <h1>Terms of use.</h1>
+      <p className="doc-lead">
+        These terms cover this website and the optional hosted service. The
+        Elytra software is licensed separately under{" "}
+        <a href={`${REPO}/blob/main/LICENSE`}>Apache-2.0</a>.
+      </p>
+      <section>
+        <h2>Early access</h2>
+        <p>
+          Elytra is early access software and the hosted service is a free beta.
+          Either may change, be interrupted or end at any time, and beta limits
+          may change.
+        </p>
+      </section>
+      <section>
+        <h2>What Elytra does not promise</h2>
+        <p>
+          Elytra reduces risk from coding agents. It is not a sandbox and does
+          not guarantee that it will stop every harmful action, prompt injection
+          or data leak. You remain responsible for what your agents do, for
+          reviewing their changes, and for your own backups. Read the{" "}
+          <a href="/security">security model</a> before relying on it.
+        </p>
+      </section>
+      <section>
+        <h2>Using the hosted service</h2>
+        <p>
+          Keep your account and devices secure. Do not use the service to break
+          the law, to attack it or anyone else, or to get around its limits.
+          Accounts that do may be removed.
+        </p>
+      </section>
+      <section>
+        <h2>No warranty</h2>
+        <p>
+          The website and hosted service are provided as is, without warranties
+          of any kind. To the extent the law allows, we are not liable for
+          indirect or consequential losses, or for data loss, arising from their
+          use.
+        </p>
+      </section>
+    </article>
+  );
+}
+
 function Changelog() {
   const hosted = useHostedReady();
   return (
@@ -1069,7 +1186,11 @@ export function PublicSite() {
             ? "Install"
             : path === "/demo"
               ? "Walkthrough"
-              : "Inspect MCP actions";
+              : path === "/privacy"
+                ? "Privacy"
+                : path === "/terms"
+                  ? "Terms"
+                  : "Inspect MCP actions";
   useEffect(() => {
     document.title = `${title} · Elytra`;
   }, [title]);
@@ -1088,6 +1209,10 @@ export function PublicSite() {
       <Download />
     ) : path === "/demo" ? (
       <Walkthrough />
+    ) : path === "/privacy" ? (
+      <Privacy />
+    ) : path === "/terms" ? (
+      <Terms />
     ) : path === "/" ? (
       <Home />
     ) : (
